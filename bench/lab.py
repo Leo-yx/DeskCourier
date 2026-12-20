@@ -170,19 +170,24 @@ class Handler(BaseHTTPRequestHandler):
         self.reply(200, page)
 
     def do_POST(self):
-        if not self.allowed():
-            return self.reply(404)
-        if self.headers.get_all("Origin") != [self.server.origin]:
-            return self.reply(403)
-        if (self.headers.get_content_type() != "application/x-www-form-urlencoded"
-                or "Transfer-Encoding" in self.headers):
+        if "Transfer-Encoding" in self.headers:
             return self.reply(415)
         try:
             length, = self.headers.get_all("Content-Length", [])
             size = int(length)
-            if not 1 <= size <= 256:
+            # Read a bounded body before closing a rejected loopback connection.
+            # Unread POST bytes may cause an RST on Windows before the error is seen.
+            if not 1 <= size <= 4096:
                 raise ValueError
             data = self.rfile.read(size)
+            if not self.allowed():
+                return self.reply(404)
+            if self.headers.get_all("Origin") != [self.server.origin]:
+                return self.reply(403)
+            if self.headers.get_content_type() != "application/x-www-form-urlencoded":
+                return self.reply(415)
+            if size > 256:
+                raise ValueError
             pairs = parse_qsl(data.decode("ascii"), strict_parsing=True,
                               keep_blank_values=True, max_num_fields=3)
             if len(data) != size or len(dict(pairs)) != len(pairs):

@@ -8,8 +8,10 @@
 
 ```powershell
 $py = Join-Path $env:USERPROFILE '.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe'
-& $py -I -S -B -X utf8 bench/lab.py --mode question --runner deskcourier
+& $py -I -S -B -X utf8 bench/lab.py --mode basic --runner deskcourier
 ```
+
+需要测双向问答时，将上面的 `--mode basic` 改为 `--mode question`，新开一轮。
 
 1. 打开本次 `URL`，确认标题为 **DeskCourier Lab**。把终端移出可见桌面，避免提前泄露答案和验收码。只把 `TASK` 交给操作方。DeskCourier 的 `expected` 参数单独使用 `EXPECTED=` 后的完整文字。
 2. 点击 **开始整理**，为《采样与混叠》选择 **信号处理** 和 **实验记录**。基础题 `basic` 直接确认归档。问答题 `question` 点击 **下一步**，停在 `DC_QUESTION:` 提问行。

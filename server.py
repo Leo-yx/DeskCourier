@@ -31,7 +31,8 @@ def tool(name, description, properties=None, required=()):
 
 
 TOOLS = [
-    tool("status", "只读检查本地助手和前台窗口。核对目标后才可使用返回的 target_id。"),
+    tool("status", "只读核对前台窗口，返回短期 target_id。可指定 wait_for_app 等待用户切回目标应用（例如 msedge），最多 15 秒，不会抢焦点。",
+         {"wait_for_app": {"type":"string", "minLength":1, "maxLength":32, "pattern":"^[A-Za-z0-9_-]+$"}}),
     tool("run", "向已核对的窗口派发一条获授权的单步任务。verified 仅代表观察到预期的新增可见文字，"
          "保存和业务结果仍需核验。遇到 review_required 或 unknown 时请先检查现场，切勿自动重发。",
          {"target_id": TOKEN, "task": single_line(480),

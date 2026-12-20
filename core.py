@@ -114,13 +114,27 @@ class Courier:
             if self.pending and self.pending["ticket"] == token:
                 self._release()
 
-    def _status(self):
+    def _status(self, desired=None, cancel=None):
         if self.active:
             return {"state": "busy"}
         if self.pending:
             return {"state": "busy", "reason": "awaiting_answer"}
         self.bound = None
         front = self.native.request("front")
+        if desired:
+            deadline = self.now() + 15
+            while front.get("app") != desired.lower():
+                if front.get("reason") not in (None, "unsupported_app", "foreground_missing"):
+                    return blocked(front["reason"])
+                if self.now() >= deadline or cancel.is_set():
+                    return blocked("foreground_not_observed")
+                self.sleep(0.25)
+                front = self.native.request("front")
+            # A person switching apps needs time to release the mouse and keys.
+            self.sleep(2.05)
+            confirmed = self.native.request("front")
+            if confirmed != front or cancel.is_set():
+                return blocked("target_changed")
         panel = self.native.request("panel")
         state = panel["state"]
         result = {"state": "unavailable", "panel": state,
@@ -151,7 +165,7 @@ class Courier:
                 return {"state": "busy"}
             try:
                 if name == "deskcourier_status":
-                    return self._status()
+                    return self._status(args.get("wait_for_app"), cancel)
                 if name == "deskcourier_release":
                     self._release()
                     self.bound = None

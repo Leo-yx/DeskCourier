@@ -10,8 +10,8 @@ DeskCourier is an independent, experimental stdio MCP server and Codex skill. It
 
 1. Review the [security notes](SECURITY.md). Use a standard Windows 10/11 x64 desktop with Codex CLI, Python 3.10+, Windows PowerShell, and .NET Framework 4.8. Install and sign in to a supported version of Skydive separately. Actual compatibility depends on its controls. The initial test machine runs Windows 11.
 2. Extract the source archive. From a regular PowerShell window run `.\Install.cmd --check` for a dry run. Double-click **Install.cmd** to compile the helper locally and register the MCP server and skill for your user. No pip install is required. Respect local script execution policy. If you prefer a conversational install, open the trusted checkout in Codex and ask it to review the installer, run the dry run, then install for the current account if the checks pass.
-3. Restart Codex and open Skydive in text mode. Use an empty draft and a clean desktop. Open the [synthetic test page](bench/README.md) in Edge. Leave it in front. Keep the lab terminal, private data and other work out of view.
-4. Ask Codex to verify the foreground with DeskCourier, then hand over this single task.
+3. Restart Codex and open Skydive in text mode. Use an empty draft and a clean desktop. Open the [synthetic test page](bench/README.md) in Edge. Keep the lab terminal, private data and other work out of view.
+4. Ask Codex to call `deskcourier_status(wait_for_app="msedge")`, verify the target, then hand over this single task. Switch back to the test page immediately after sending the request and release the keyboard and mouse. The optional wait gives you 15 seconds to switch. It never brings an app to the front.
 
 > In DeskCourier Lab, start organizing. Select 信号处理 and 实验记录. Confirm the archive and stop.
 

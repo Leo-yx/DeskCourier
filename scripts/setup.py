@@ -96,8 +96,8 @@ def commit(plan):
 
 def package(temp):
     files = {key: read(ROOT / key) for key in PAYLOAD}
-    if files[NATIVE] is None:
-        script = ROOT / "native/build.ps1"
+    script = ROOT / "native/build.ps1"
+    if script.is_file() or files[NATIVE] is None:
         require(read(script), f"缺少构建脚本 {script}")
         output = temp / "DeskCourier.exe"
         ps = Path(os.environ["SystemRoot"]) / "System32/WindowsPowerShell/v1.0/powershell.exe"

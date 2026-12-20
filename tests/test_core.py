@@ -142,6 +142,19 @@ class CoreTests(unittest.TestCase):
         self.assertEqual(self.call("run", **TASK)["reason"], "refresh_status")
         self.assertEqual(len(self.native.log("send")), 1)
 
+    def test_wait_for_named_foreground_is_read_only(self):
+        self.native.queue("front", {"state":"blocked", "reason":"unsupported_app"})
+        self.assertEqual(self.call("status", wait_for_app="msedge")["state"], "ready")
+        self.assertEqual(len(self.native.log("front")), 3)
+        self.assertFalse(self.native.log("send"))
+        self.assertFalse(self.native.log("authorize"))
+
+    def test_wait_for_named_foreground_times_out_without_binding(self):
+        self.call("status")
+        self.assertEqual(self.call("status", wait_for_app="other")["reason"], "foreground_not_observed")
+        self.assertEqual(self.call("run", **TASK)["reason"], "refresh_status")
+        self.assertFalse(self.native.log("send"))
+
     def test_existing_text_blocks_before_send(self):
         self.native.defaults["probe"] = MATCH
         self.assertEqual(self.dispatch()["reason"], "already_present")

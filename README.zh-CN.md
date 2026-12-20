@@ -18,9 +18,9 @@
 
 ## 第一次使用
 
-打开 Skydive 的文字模式，确认没有草稿和在途任务，隐藏私人信息。按[实验说明](bench/README.md)启动 `basic` 题，在 Edge 打开生成的页面并留在前台。把本轮预期码单独交给 Codex 用于核验。
+打开 Skydive 的文字模式，确认没有草稿和在途任务，隐藏私人信息。按[实验说明](bench/README.md)启动 `basic` 题，在 Edge 打开生成的页面。把本轮预期码单独交给 Codex 用于核验。发出下方消息后马上切回测试页，松开键鼠。工具会等你切回 Edge，最多 15 秒，不会主动抢焦点。
 
-> 用 DeskCourier 在当前测试页开始整理，选择信号处理、实验记录，确认归档后停下。把页面结果和本轮预期码核对一下。
+> 用 DeskCourier 等我切回 Edge（wait_for_app 为 msedge），核对窗口后在测试页开始整理，选择信号处理、实验记录，确认归档后停下。把页面结果和本轮预期码核对一下。
 
 任务本身只需要一句话。助手不会主动打开记事本，不把预期码拼入发给 Skydive 的指令，也不在空闲时请求模型轮询。Skydive 自己的后台聆听仍会使用额度，详见[官方用量说明](https://help.openai.com/zh-hans-cn/articles/20001745-using-skydive-on-mac-and-windows)。
 
