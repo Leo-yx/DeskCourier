@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.exe
+*.pdb
+*.dll
+*.log
+*.jsonl
+*.zip
+.env
+.venv/
+.vscode/
+bench/results/
+.DS_Store

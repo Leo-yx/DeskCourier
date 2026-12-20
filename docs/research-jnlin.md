@@ -1,0 +1,22 @@
+# Windows 端如何确认 Skydive 做完了任务
+
+本次只读检查 [jnlin-re/skydive-bridge-windows · 38eb723](https://github.com/jnlin-re/skydive-bridge-windows/tree/38eb723338673754d7eda3e33f19021d9512d355)，程序自报 [0.2.0](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Program.cs#L9-L15)。未构建、未运行该仓库的测试或实机任务。下列时间均为源码中的等待参数。[MIT 许可证](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/LICENSE#L1-L22)列出两组版权人，若分发源码副本或实质性部分，需保留版权与许可声明。本文只分析行为。
+
+**对 DeskCourier 最有用的是区分投递、运行和结果三种证据。** 例如，要求把简介改成某句话，如果这句话只出现在未保存的编辑框里，桥接器仍可能给出 `verified`。要证明修改生效，应重新打开相应账号的公开主页，在简介字段回读。
+
+## 一条普通任务的时间线
+
+| 阶段 | 代码实际观察到的信号 |
+| --- | --- |
+| 准备 | 通过会话内互斥锁限制并发。检查 Skydive 包、程序路径和完整性级别，按目标进程定位主窗口，激活等待上限 800 ms。目标应用名也会写进提示词，无法限制后续操作范围。[入口](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L43-L60) · [窗口定位](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Desktop.cs#L124-L190) · [目标提示](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L83-L93) |
+| 投递 | 展开输入框最多等约 2.5 秒。写入后每轮等 80 ms，约 2 秒内找发送控件。无按钮时至少等 400 ms，且需要明确支持回车，复查焦点、按键、草稿后才发送。`attempted` 在调用前置位，`submitted` 只说明按钮调用返回或两条按键事件已被系统接受。[发送分支](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Composer.cs#L97-L175) · [按键检查](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Desktop.cs#L64-L73) |
+| 运行 | `timeout_seconds` 默认 30 秒，可填 5–120 的整数，**从提交返回后开始**。每轮先等 180 ms 再读控件，看到 Stop 才记录工作中。随后连续三次采到 `ready` 或 `collapsed`，才进行一次结果核验。UI 自动化调用和准备阶段另耗时。[参数](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Program.cs#L40-L53) · [范围](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L27-L34) · [循环](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L90-L115) · [状态识别](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Composer.cs#L35-L72) |
+| 退出 | 超时且从未看见 Stop、无语音、原文仍完整保留时返回 `draft_retained`。超时或取消时，只有见过工作状态且空闲计数为零才尝试停止。再次找到 Stop 且无语音才调用，`stop_sent` 无法证明停止生效。[退出条件](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L116-L124) · [停止动作](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Composer.cs#L178-L185) |
+
+## 误判与测试边界
+
+- **假阳性**　提交前已有目标文本会拒发。提交后只要原窗口内任意未标为离屏、非密码的后代控件，其 UIA Name 或 Value 完全匹配就可通过。未绑定字段、页面或保存状态。[匹配规则](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Desktop.cs#L193-L206) · [前后检查](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L88-L114)
+- **假阴性**　短任务可能在两次采样之间完成，全程漏掉 Stop 会走到超时。若第三次空闲采样时结果还没渲染，会立即返回 `finished_unverified`，即使还剩等待时间。没有指定预期文本时，这一状态在 MCP 下为 `isError=false`，CLI 任务仍退出 1。调用方须读取 `verified` 和 `state`。[状态循环](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L94-L123) · [MCP 返回值](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Program.cs#L118-L124) · [CLI 退出码](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Program.cs#L182-L189)
+- **测试通过能证明什么**　[协议测试](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/tests/protocol.mjs#L15-L33)只检查握手、发现与拒绝分支。[输入框测试](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/tests/ComposerSmoke.cs#L14-L42)替换了前台窗口判断，回车定向发给测试控件，无法发现真实全局输入发错窗口的问题。[表单测试](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/tests/FixtureSmoke.cs#L13-L34)自己填码、点击，检验了表单的对错判定。实机自测使用[随机码按钮回调](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Fixture.cs#L38-L47)，但[回调一旦成功即返回](https://github.com/jnlin-re/skydive-bridge-windows/blob/38eb723338673754d7eda3e33f19021d9512d355/src/Bridge.cs#L96-L108)，即使普通任务的 Stop 信号识别已经失效，自测仍可能通过。
+
+**建议给 DeskCourier 增加三组离线事件回放**。让“只在草稿里匹配”保持未核验，让“漏采工作态”和“结果晚于空闲出现”继续在剩余时间内只读核验。任何投递结果不明的分支都应断言发送次数不超过一次。
